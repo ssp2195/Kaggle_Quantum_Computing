@@ -1,0 +1,133 @@
+name: benchmark1-relative-folded-native
+on:
+  push:
+    branches: [bench1-relative-folded-ci]
+    paths:
+      - 'src/benchmark1_relative_folded.py'
+      - '.github/workflows/benchmark1-relative-folded-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: common-qrom
+            ids: '11 12 13 14 15'
+            mode: common-qrom
+          - group: common-anf
+            ids: '11 12 13 14 15'
+            mode: common-anf
+          - group: separate-qrom
+            ids: '1 2 3 4 5 6 7 8 9 10'
+            mode: separate-qrom
+          - group: separate-anf
+            ids: '1 2 3 4 5 6 7 8 9 10'
+            mode: separate-anf
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      CANDIDATE_IDS: ${{ matrix.ids }}
+      CANDIDATE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 scipy==1.17.1 pytest==9.2.0 pybind11==2.12.0
+      - name: Pinned native Kickmix
+        run: |
+          git clone --depth 1 https://github.com/quantumlib/Qualtran.git /tmp/Qualtran
+          git -C /tmp/Qualtran fetch --depth 1 origin 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          git -C /tmp/Qualtran checkout 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          python -m pip install /tmp/Qualtran/kickmix
+      - name: Compile and verify candidate matrix with native Kickmix
+        run: |
+          mkdir -p out runs mirror
+          python - <<'PY'
+          import json, os, traceback, hashlib
+          from pathlib import Path
+          from src.benchmark1_relative_folded import CANDIDATES, legal_certificate, common_native_build, native_build, exhaustive_small_tests
+          from src.hybrid_verify import verify_samples,boundary_inputs
+          assert exhaustive_small_tests()
+          mode=os.environ['CANDIDATE_MODE']
+          rom=mode.split('-')[1]
+          results=[]
+          for i in map(int,os.environ['CANDIDATE_IDS'].split()):
+              c=CANDIDATES[i]
+              for variant in (('staged','retain','fused') if mode.startswith('common') else ('staged','joint')):
+                  name=f'{i}-{mode}-{variant}'
+                  rec=dict(name=name,id=i,variant=variant,mode=mode)
+                  try:
+                      cert=legal_certificate(c)
+                      rec['math']=cert
+                      if not cert['passes']: raise ValueError('Numerical screen failed')
+                      if mode.startswith('common'):
+                          circ,stats=common_native_build(c,retain_gamma=variant=='retain',fused=variant=='fused',rom_mode=rom)
+                      else:
+                          circ,stats=native_build(c,schedule=variant,rom_mode=rom)
+                      rec['native']=stats
+                      if stats['lower_bound_qc']<237684.49222389946:
+                          sample=verify_samples(circ,boundary_inputs(random_count=256))
+                          rec['sample']=sample
+                          if not sample['failures']:
+                              path=Path('out')/(name+'.kmb')
+                              circ.to_file(path,format='kmb')
+                              rec['kmb']=str(path)
+                              rec['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+                      rec['status']='NATIVE_SAMPLE_PASS' if 'kmb' in rec else 'REJECTED'
+                  except Exception as exc:
+                      rec.update(status='ERROR',error=repr(exc),traceback=traceback.format_exc())
+                  results.append(rec)
+                  print(json.dumps(rec),flush=True)
+                  Path('runs/native.json').write_text(json.dumps(results,indent=2))
+          PY
+      - name: Download original pinned independent verifier
+        run: |
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/Inzainos/quantum-circuit-compilation/3dc0c58c5aa303ec8319433aded257aa757d14db/verifiers/invsqrt/verify_submission_invsqrt.py -o mirror/verify_submission_invsqrt.py
+          python - <<'PY'
+          import hashlib
+          b=open('mirror/verify_submission_invsqrt.py','rb').read()
+          assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()=='1fa529e9790a5cb000ee7f084e197c9252e5f9d7'
+          PY
+      - name: Full pinned verifier on leading native candidates
+        run: |
+          python - <<'PY'
+          import json, subprocess, hashlib
+          from pathlib import Path
+          records=json.loads(Path('runs/native.json').read_text())
+          eligible=[r for r in records if r['status']=='NATIVE_SAMPLE_PASS']
+          eligible.sort(key=lambda r:r['native']['lower_bound_qc']+r['native']['qubits']*7.42*r['native']['fine_rotations'])
+          scores=[]
+          for r in eligible[:2]:
+              p=Path(r['kmb'])
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']
+              dest=Path('runs')/(r['name']+'-full.json')
+              cmd=['python','-I','mirror/verify_submission_invsqrt.py',str(p),'--n-p','10','--beta','1','--precision-bits','24','--eta','218','--max-x','3133452','--shots-per-x','64','--batch-size','256','--max-workers','4','--salt','quantum-circuit-local-v1']
+              with dest.open('w') as out:
+                  proc=subprocess.run(cmd,stdout=out)
+              try: score=json.loads(dest.read_text())
+              except Exception: score={'status':'ERROR','returncode':proc.returncode}
+              valid=proc.returncode==0 and score.get('status')=='PASS' and score.get('verified_shots')==200540928 and score.get('circuit_sha256')==r['sha256']
+              entry={'candidate':r['name'],'valid':valid,'verifier':score}
+              if valid:
+                  entry['improvement']=2076880/score['score']
+                  entry['beats_v9']=score['score']<237684.49222389946
+                  entry['achieves_20x']=score['score']<=103844
+              scores.append(entry)
+              print(json.dumps(entry),flush=True)
+              Path('runs/full-summary.json').write_text(json.dumps(scores,indent=2))
+          if not scores: Path('runs/full-summary.json').write_text('[]')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relative-folded-${{ matrix.group }}
+          path: |
+            runs/
+            out/
