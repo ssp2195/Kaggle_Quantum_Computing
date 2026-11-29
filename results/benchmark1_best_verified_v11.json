@@ -1,0 +1,27 @@
+{
+  "candidate": "9-quadratic-anf-0-10",
+  "valid": true,
+  "verifier": {
+    "status": "PASS",
+    "score": 226070.6309915277,
+    "toffoli_equivalent": 2691.317035613425,
+    "toffoli_count": 2154,
+    "max_toffoli_count": 2154,
+    "t_count": 1,
+    "rotation_count": 75,
+    "rotation_eps": 2.8286417326246987e-13,
+    "num_qubits": 84,
+    "reaction_depth": 634,
+    "num_ops": 34546,
+    "verified_shots": 200540928,
+    "worst_error_over_tolerance": 0.8054394143949649,
+    "worst_x": 2949112,
+    "circuit_sha256": "0678ed778b0b84fa8a4201b47500608bbe4f41d077307a35ffca887bc61ddae8"
+  },
+  "improvement": 9.186863374915045,
+  "run_id": 46259133184,
+  "job_id": 141334532450,
+  "source_commit": "01f14f603739aba1fb61d574c135b0b4d6ca8ce6",
+  "kickmix_revision": "9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453",
+  "verifier_revision": "3dc0c58c5aa303ec8319433aded257aa757d14db"
+}
