@@ -1,6 +1,21 @@
-# Benchmark 1 — best independently verified 9.052322× circuit (2026-11-29)
+# Benchmark 1 — best independently verified 9.186863× circuit (2026-11-29)
 
-**Current v10 winner:** candidate 9-separate-anf-joint, using relative-interval normalization, folded curvature, separate phase taps and joint ANF coefficient decoding. 84 qubits, 2,194 Toffoli-like operations, 75 fine rotations, reaction depth 767. Rotation-inclusive **Q×C = 229,430.6309915277**, giving **9.052322224911173×** improvement over reference 2,076,880.
+**Current v11 winner:** bounded-workspace quadratic AND rows, candidate 9, orientation 0, row budget 10, quadratic-only policy, joint ANF lookup. 84 qubits, 2,154 Toffoli-like operations, 75 fine rotations, reaction depth 634. **Q×C = 226,070.6309915277**, improvement **9.186863374915045×** relative to 2,076,880.
+
+Full pinned independent verifier PASS across 200,540,928 trajectories; worst error/tolerance 0.8054394143949649.
+
+- KMB SHA-256: `0678ed778b0b84fa8a4201b47500608bbe4f41d077307a35ffca887bc61ddae8`.
+- Rebuild: `python -m src.benchmark1_best_verified_v11 --output out/best_verified_v11.kmb`.
+- Receipt: `results/benchmark1_best_verified_v11.json`.
+- Verification: https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/46259133184/job/141334532450
+- The new wrapper has not yet been rerun; the unchanged underlying builder and exact configuration passed full verification.
+- v10 and earlier fallbacks preserved. The 20× target is not achieved; this is not an official Kaggle leaderboard submission.
+
+---
+
+# Historical — independently verified 9.052322× circuit (2026-11-29)
+
+**Previous v10 winner:** candidate 9-separate-anf-joint, using relative-interval normalization, folded curvature, separate phase taps and joint ANF coefficient decoding. 84 qubits, 2,194 Toffoli-like operations, 75 fine rotations, reaction depth 767. Rotation-inclusive **Q×C = 229,430.6309915277**, giving **9.052322224911173×** improvement over reference 2,076,880.
 
 **Full pinned independent verifier: PASS**, 200,540,928 trajectories. Worst error/tolerance 0.8054394143949649 at x=2949112.
 
