@@ -1,6 +1,23 @@
-# Benchmark 1 — best independently verified 8.737970× circuit (2026-11-27)
+# Benchmark 1 — best independently verified 9.052322× circuit (2026-11-29)
 
-**Current v9 winner:** 85 qubits, 2,232 native Toffoli-like operations, 76 fine rotations. Rotation-inclusive **Q×C = 237,684.49222389946**, giving **8.737970×** improvement over reference Q×C≈2,076,880. The original v9 compiler combines (i) a four-stage reversible base-four normalizer; (ii) a 384-reachable-row, don't-care-optimized GF(2) multioutput Boolean coefficient decoder; (iii) a quadratic partial-product square whose cross terms are grouped into carry-safe rows; (iv) a shortened intercept-phase register based on exact whole-turn phase cancellation; and (v) **a carry-free first partial-product row on both linear/quadratic coefficient multipliers and the symmetric square**, while maintaining the exact proven row order for all subsequent carry-propagating additions and inverses.
+**Current v10 winner:** candidate 9-separate-anf-joint, using relative-interval normalization, folded curvature, separate phase taps and joint ANF coefficient decoding. 84 qubits, 2,194 Toffoli-like operations, 75 fine rotations, reaction depth 767. Rotation-inclusive **Q×C = 229,430.6309915277**, giving **9.052322224911173×** improvement over reference 2,076,880.
+
+**Full pinned independent verifier: PASS**, 200,540,928 trajectories. Worst error/tolerance 0.8054394143949649 at x=2949112.
+
+- KMB SHA-256: `c5760d8f11b5744eb336f4b1df5a79ec0dd10afb3f3e40b7dd3022dad54b6ef0`.
+- Rebuild with exact hash check: `python -m src.benchmark1_best_verified_v10 --output out/best_verified_v10.kmb`.
+- Native verification: https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/46237826911/job/141267670636
+- Receipt: `results/benchmark1_best_verified_v10.json`.
+- Source: `src/benchmark1_relative_folded.py`. Pinned Kickmix revision and verifier revision are in the receipt.
+- v9 and earlier verified implementations remain available as fallbacks.
+- The new hash-checking wrapper has not yet been independently rerun after promotion; the exact underlying builder and configuration passed the linked full verifier.
+- **20× not achieved.** Target Q×C ≤103,844. This is a pinned independent verifier result, not an official Kaggle leaderboard submission.
+
+---
+
+# Historical — independently verified 8.737970× circuit (2026-11-27)
+
+**Previous v9 winner:** 85 qubits, 2,232 native Toffoli-like operations, 76 fine rotations. Rotation-inclusive **Q×C = 237,684.49222389946**, giving **8.737970×** improvement over reference Q×C≈2,076,880. The original v9 compiler combines (i) a four-stage reversible base-four normalizer; (ii) a 384-reachable-row, don't-care-optimized GF(2) multioutput Boolean coefficient decoder; (iii) a quadratic partial-product square whose cross terms are grouped into carry-safe rows; (iv) a shortened intercept-phase register based on exact whole-turn phase cancellation; and (v) **a carry-free first partial-product row on both linear/quadratic coefficient multipliers and the symmetric square**, while maintaining the exact proven row order for all subsequent carry-propagating additions and inverses.
 
 **Full independent pinned public verifier: PASS** across **3,133,452 valid inputs × 64 = 200,540,928 coherent trajectories**, including input restoration and all quantum workspace zeroing. Worst phase-error/tolerance ratio remains **0.9687625254666724**, at x=244524.
 
