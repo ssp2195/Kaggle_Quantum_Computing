@@ -50,20 +50,35 @@ def evaluate(b1, b2, *, b1_binary=None, b2_binary=None):
                           "effective_error_rate":e,"value_errors":v2["value_errors"],
                           "phase_errors":v2["phase_errors"],"verified_shots":v2["verified_shots"],
                           "circuit_sha256":v2["circuit_sha256"],
-                          "target_score":REF2/30,"achieves_30x":i2>=30,
+                          "target_10x_score":REF2/10,"achieves_10x":i2>=10,"remaining_to_10x_factor":10/i2,"target_score":REF2/30,"achieves_30x":i2>=30,
                           "remaining_cost_reduction_factor":30/i2},
             "benchmark3":{"improvement":1.0,"assumption":"unchanged reference"},
             "estimated_combined_score":math.cbrt(i1*i2),"official_kaggle_score":None}
 
+def select_best(b1, directory=ROOT/"results", *, b1_binary=None, b2_binary=None):
+    """Choose the lowest verified full-domain score; reject incomplete receipts."""
+    candidates = []
+    for path in sorted(Path(directory).glob("benchmark2_verified_*.json")):
+        try:
+            receipt = load(path)
+            score = evaluate(b1, receipt, b1_binary=b1_binary, b2_binary=b2_binary)
+        except (ValueError, KeyError, TypeError, OSError, AssertionError):
+            continue
+        score["benchmark2"]["receipt"] = str(path)
+        score["benchmark2"]["candidate"] = receipt.get("candidate", path.stem)
+        candidates.append(score)
+    require(bool(candidates), "No eligible full-domain Benchmark 2 receipt")
+    return min(candidates, key=lambda item: item["benchmark2"]["score"])
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--b1-receipt",type=Path,default=ROOT/"results/benchmark1_best_verified_v11.json")
-    p.add_argument("--b2-receipt",type=Path,default=ROOT/"results/benchmark2_verified_tower.json")
+    p.add_argument("--b2-receipt",type=Path,default=None)
     p.add_argument("--b1-binary",type=Path)
     p.add_argument("--b2-binary",type=Path)
     p.add_argument("--output",type=Path)
     a=p.parse_args()
-    r=evaluate(load(a.b1_receipt),load(a.b2_receipt),b1_binary=a.b1_binary,b2_binary=a.b2_binary)
+    r = (evaluate(load(a.b1_receipt), load(a.b2_receipt), b1_binary=a.b1_binary, b2_binary=a.b2_binary) if a.b2_receipt else select_best(load(a.b1_receipt), b1_binary=a.b1_binary, b2_binary=a.b2_binary))
     out=json.dumps(r,indent=2)+"\n"
     print(out,end="")
     if a.output:
