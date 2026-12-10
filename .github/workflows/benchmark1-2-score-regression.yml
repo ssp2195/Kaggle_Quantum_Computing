@@ -1,0 +1,28 @@
+name: benchmark1-2-score-regression
+on:
+  push:
+    branches: [benchmark_1_2]
+    paths:
+      - 'src/score_benchmark_1_2.py'
+      - 'tests/test_score_benchmark_1_2.py'
+      - 'results/benchmark2_verified_*.json'
+      - '.github/workflows/benchmark1-2-score-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_score_benchmark_1_2.py -v
+      - run: |
+          python -m src.score_benchmark_1_2 --output runs/combined-score.json
+          { echo '### Combined benchmark score'; echo ' ```json'; cat runs/combined-score.json; echo ' ```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combined-score
+          path: runs/combined-score.json
