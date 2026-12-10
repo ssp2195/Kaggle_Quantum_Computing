@@ -1,6 +1,33 @@
-# Combined Benchmark I and II: verified results
+# Combined Benchmark I and II: architecture optimization
 
-Both full-size DQI experiments passed the pinned native verifier on 102,400 shots, with zero value and phase failures. Current best: tower-norm inversion.
+The best completed full native run as of this update is **5.107163x** (regular repaired polynomial inverse, Karatsuba convolution). It has 2,032 qubits, 688,610 mean Toffolis, 366 phase failures and zero value failures over 102,400 shots. Its certified cost is 4,785,330,412,721.19; repetition factor 1.683027. The dynamic measurement variant is a zero-observed-error alternative at 5.056197x (2,204 qubits, 835,291 Toffolis). Neither the 10x milestone nor the 30x stretch target is met. Benchmark I v11 is unchanged. The combined estimated score is 3.606747; no official submission has been performed.
+
+| Architecture | Improvement | Full native receipt |
+|---|---:|---|
+| Tower norm | 1.296x | [JSON](../results/benchmark2_verified_tower.json) |
+| Fixed-pair BM | 2.477x | [JSON](../results/benchmark2_verified_fixed_pair_exact.json) |
+| History-free BM | 3.681x | [JSON](../results/benchmark2_verified_history_free_exact.json) |
+| Polynomial inverse, borrowed workspace | 4.860x | [JSON](../results/benchmark2_verified_polynomial_inverse_borrow.json) |
+| Repaired polynomial inverse, regular reversible | 5.107x | [JSON](../results/benchmark2_verified_shifted_regular_reversible.json) |
+| Repaired polynomial inverse, dynamic measurement | 5.056x | [JSON](../results/benchmark2_verified_shifted_dynamic_mbuc.json) |
+
+The primary changes are normalized fixed-pair BM, algebraic recovery of odd discrepancies instead of a 420-qubit history, batched polynomial derivative inversion instead of 4,095 pointwise inversions, high-syndrome workspace recycling, truncated Karatsuba convolution, and a repaired pivot schedule. Regular profiles can fail on irregular inputs; the full verifier counts those failures and applies repetition overhead. Zero observed errors do not prove universal correctness.
+
+The packed Euclidean redesign is an additional experiment, not a verified winner until its full receipt is available: [native run](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48621845791).
+
+Rebuild the regular repaired candidate with pinned Kickmix:
+```sh
+python -m src.benchmark2_shifted_inverse --block 0 --slots 2 --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+
+Expected SHA-256: `b8a3e499b157d5eab4ba7d60ceb740de6ff801a89ce5dc1fec61ef3a98d82ff4`. The scorer automatically selects the lowest eligible full native receipt unless an explicit receipt or matching binary is provided. It reports the 10x intermediate milestone and the 30x stretch target. Packaging still fails closed below 30x unless explicitly overridden.
+
+---
+
+# Historical arithmetic-only results
+
+Both full-size DQI experiments passed the pinned native verifier on 102,400 shots, with zero value and phase failures. Historical best: tower-norm inversion.
 
 | Candidate | Qubits | Mean Toffolis | Verified cost | Reference improvement | Estimated portfolio score |
 |---|---:|---:|---:|---:|---:|
@@ -19,7 +46,7 @@ python -m unittest discover -s tests -p test_score_benchmark_1_2.py -v
 ```
 Use --b2-receipt to select another full verification receipt; use --b1-binary and --b2-binary to check actual KMB hashes. Both native workflows now emit combined-score.json automatically. The separate score-regression workflow recomputes the reported numbers without simulating the circuits again.
 
-Rebuild the best DQI candidate using the pinned reference:
+Rebuild the historical tower-norm candidate using the pinned reference:
 ```sh
 python -m src.benchmark2_tower_inverse --reference official/verifiers/dqi/dqi_reference_circuit.py --output out/dqi.kmb
 python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
