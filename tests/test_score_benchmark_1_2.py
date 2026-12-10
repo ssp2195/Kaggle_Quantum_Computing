@@ -1,7 +1,7 @@
 import copy
 import math
 import unittest
-from src.score_benchmark_1_2 import ROOT, load, evaluate
+from src.score_benchmark_1_2 import ROOT, load, evaluate, select_best
 
 class PortfolioScoreTests(unittest.TestCase):
     def setUp(self):
@@ -20,6 +20,13 @@ class PortfolioScoreTests(unittest.TestCase):
         a=evaluate(self.b1,load(ROOT/"results/benchmark2_verified_rank45.json"))
         self.assertAlmostEqual(a["benchmark2"]["improvement"],1.1134518689172546)
         self.assertAlmostEqual(a["estimated_combined_score"],2.170765456863353)
+
+    def test_best_selection(self):
+        a=select_best(self.b1)
+        self.assertGreaterEqual(a["benchmark2"]["improvement"],5.10716324179073-1e-12)
+        self.assertAlmostEqual(a["benchmark2"]["remaining_to_10x_factor"],10/a["benchmark2"]["improvement"])
+        self.assertEqual(a["benchmark2"]["achieves_10x"],a["benchmark2"]["improvement"]>=10)
+        self.assertAlmostEqual(a["estimated_combined_score"],math.cbrt(a["benchmark1"]["improvement"]*a["benchmark2"]["improvement"]))
 
     def test_bad_receipts_rejected(self):
         for key,value in [("verified_shots",4096),("status","FAIL"),("score",1),
