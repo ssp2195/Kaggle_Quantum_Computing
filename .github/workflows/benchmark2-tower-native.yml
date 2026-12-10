@@ -1,0 +1,87 @@
+name: benchmark2-tower-native
+on:
+  push:
+    branches: [benchmark_1_2]
+    paths:
+      - 'src/benchmark2_tower_inverse.py'
+      - '.github/workflows/benchmark2-tower-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Algebra certificate
+        run: python -m src.benchmark2_tower_inverse --algebra-only
+      - name: Pinned native Kickmix
+        run: |
+          python -m pip install numpy==2.4.6 scipy==1.17.1 pybind11==2.12.0
+          git clone --depth 1 https://github.com/quantumlib/Qualtran.git /tmp/Qualtran
+          git -C /tmp/Qualtran fetch --depth 1 origin 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          git -C /tmp/Qualtran checkout 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          python -m pip install /tmp/Qualtran/kickmix
+      - name: Original reference and verifier from pinned mirror
+        run: |
+          mkdir -p mirror out runs
+          BASE=https://raw.githubusercontent.com/Inzainos/quantum-circuit-compilation/3dc0c58c5aa303ec8319433aded257aa757d14db/verifiers/dqi
+          curl -fLsS --retry 3 "$BASE/dqi_reference_circuit.py" -o mirror/dqi_reference_circuit.py
+          curl -fLsS --retry 3 "$BASE/verify_submission_dqi.py" -o mirror/verify_submission_dqi.py
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          for name, expected in [
+              ('dqi_reference_circuit.py','0ce37eebe3d3e202f9589a782b3171d3d17f3c78'),
+              ('verify_submission_dqi.py','4e8d1174ffca976f5a89d43f97643ba9614c9d6e')]:
+              b=(Path('mirror')/name).read_bytes()
+              assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==expected
+          PY
+      - name: Small native baseline and candidate verification
+        run: |
+          for mode in baseline tower; do
+            extra=""
+            if [ "$mode" = baseline ]; then extra=--baseline; fi
+            python -m src.benchmark2_tower_inverse --reference mirror/dqi_reference_circuit.py --m 63 --n 8 --output "out/$mode-small.kmb" $extra
+            python -I mirror/verify_submission_dqi.py "out/$mode-small.kmb" --m 63 --n 8 --degree 12 --r 2016 --num-shots 4096 --batch-size 256 --max-workers 2 --salt quantum-circuit-local-v1 > "runs/$mode-small.json"
+            cat "runs/$mode-small.json"
+          done
+          python - <<'PY'
+          import json
+          for mode in ('baseline','tower'):
+              r=json.load(open(f'runs/{mode}-small.json'))
+              assert r['status']=='PASS' and r['value_errors']==r['phase_errors']==0
+          PY
+      - name: Full native candidate build and 102400-shot verifier
+        run: |
+          python -m src.benchmark2_tower_inverse --reference mirror/dqi_reference_circuit.py --output out/dqi.kmb
+          python -I mirror/verify_submission_dqi.py out/dqi.kmb --m 4095 --n 70 --degree 12 --r 2016 --num-shots 102400 --batch-size 256 --max-workers 2 --log2-delta -128 --salt quantum-circuit-local-v1 > runs/dqi.json
+          cat runs/dqi.json
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path('out/dqi.kmb')
+          with p.open('rb') as f:
+              h=hashlib.file_digest(f,'sha256').hexdigest()
+          r=json.load(open('runs/dqi.json'))
+          assert r['status']=='PASS' and r['verified_shots']==102400 and r['circuit_sha256']==h
+          score=r['score']
+          assert score>0
+          ref=24439463583672.93
+          summary={'improvement':ref/score,'reference_score':ref,'achieves_30x':score<=ref/30,'verifier':r}
+          Path('runs/dqi-summary.json').write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dqi-tower-native-receipts
+          path: runs/
