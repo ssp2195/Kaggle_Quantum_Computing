@@ -80,6 +80,8 @@ jobs:
           Path('runs/dqi-summary.json').write_text(json.dumps(summary,indent=2))
           print(json.dumps(summary))
           PY
+          python -m src.score_benchmark_1_2 --b2-receipt runs/dqi-summary.json --b2-binary out/dqi.kmb --output runs/combined-score.json
+          { echo '### Verified combined score'; echo '```json'; cat runs/combined-score.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
