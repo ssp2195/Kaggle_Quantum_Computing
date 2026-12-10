@@ -1,3 +1,34 @@
+# Combined Benchmark I and II: verified results
+
+Both full-size DQI experiments passed the pinned native verifier on 102,400 shots, with zero value and phase failures. Current best: tower-norm inversion.
+
+| Candidate | Qubits | Mean Toffolis | Verified cost | Reference improvement | Estimated portfolio score |
+|---|---:|---:|---:|---:|---:|
+| Rank-45 | 1893 | 5141765.478984375 | 21949277077812.45 | 1.1134518689172546 | 2.170765456863353 |
+| Tower-norm | 1908 | 4348589.666748047 | 18858706390141.582 | 1.295924708624166 | 2.2834018190155305 |
+
+Receipts: [rank-45](../results/benchmark2_verified_rank45.json), [tower-norm](../results/benchmark2_verified_tower.json).
+Native runs: [rank-45](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48604535161/job/149359655661), [tower](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48605148071/job/149361880447).
+
+30x target remains unmet. Reference cost is 24439463583672.93 (same value used in the native experiments); Benchmark III is assumed unchanged at 1x. No official Kaggle submission has been performed.
+
+Compute the scores from the committed receipts:
+```sh
+python -m src.score_benchmark_1_2 --output runs/combined-score.json
+python -m unittest discover -s tests -p test_score_benchmark_1_2.py -v
+```
+Use --b2-receipt to select another full verification receipt; use --b1-binary and --b2-binary to check actual KMB hashes. Both native workflows now emit combined-score.json automatically. The separate score-regression workflow recomputes the reported numbers without simulating the circuits again.
+
+Rebuild the best DQI candidate using the pinned reference:
+```sh
+python -m src.benchmark2_tower_inverse --reference official/verifiers/dqi/dqi_reference_circuit.py --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+The verified DQI SHA-256 is 0297d30bd3966e6b75941a2858ce402a75658505711c13eab367b0cc5979d2a2.
+To package this verified intermediate candidate before the target is met, explicitly use --allow-below-target. The default packaging gate still requires 30x.
+
+---
+
 # Combined Benchmark I and II development
 
 This branch starts from benchmark-1 v11. Its original source and verified
