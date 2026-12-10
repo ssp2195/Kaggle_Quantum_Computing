@@ -92,7 +92,7 @@ class Decoder(Parent):
     def degree_update(self,L,k,flag):
         p=self.p
         p.cx(flag,L)
-        p.iadd(k+2,target=L,control=flag)
+        p.iadd((k+2)%(1<<len(L)),target=L,control=flag)
 
     def swap_shear(self,C,B,d,hi,swap):
         p=self.p
