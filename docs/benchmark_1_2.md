@@ -1,3 +1,20 @@
+# Current verified incumbent: shared-inverse regular reversible
+
+Full pinned native verification (102400 shots): **5.3498265658443085x** over the DQI reference, score 4568272126746.206, 2032 qubits, 654302 mean Toffolis, zero value errors, 374 phase errors, repetition factor 1.6909326556507296. Estimated combined score 3.6629893297027567. The dynamic MBUC variant has zero observed value/phase errors and 5.272765554809618x improvement. Both verified receipts are preserved.
+
+Build the incumbent with pinned Kickmix:
+```sh
+python -m src.benchmark2_shared_inverse --block 0 --slots 2 --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+Expected SHA-256: `6327cfd17228f245e59bbc1de93b5ce73b05c4501c6fd6c805c0dca13930e42b`.
+
+[Regular receipt](../results/benchmark2_verified_shared_inverse_regular_reversible.json) · [Dynamic receipt](../results/benchmark2_verified_shared_inverse_dynamic_mbuc.json) · [Native run](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48749352362).
+
+10x milestone remains unmet; the earlier results below are historical. Benchmark I v11 and Benchmark III reference remain unchanged.
+
+---
+
 # Combined Benchmark I and II: architecture optimization
 
 The best completed full native run as of this update is **5.107163x** (regular repaired polynomial inverse, Karatsuba convolution). It has 2,032 qubits, 688,610 mean Toffolis, 366 phase failures and zero value failures over 102,400 shots. Its certified cost is 4,785,330,412,721.19; repetition factor 1.683027. The dynamic measurement variant is a zero-observed-error alternative at 5.056197x (2,204 qubits, 835,291 Toffolis). Neither the 10x milestone nor the 30x stretch target is met. Benchmark I v11 is unchanged. The combined estimated score is 3.606747; no official submission has been performed.
