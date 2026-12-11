@@ -1,4 +1,18 @@
-# Current verified incumbent: compact transcript with blockwise reciprocal
+# Current verified incumbent: direct tensor paired short reciprocal
+
+Full native PASS (102400 shots): **10.468399614796487x**, score 2334594062413.24, 1370 qubits, 1039378 Toffolis, zero value errors, one phase error. Target 15x remains unmet.
+
+```sh
+python -m src.benchmark2_direct_tensor --block 3 --slots 23 --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+SHA-256: `50df26820f84b87883788eb8460f87986d22108df26c493972a2567b72ee6119`.
+
+[Receipt](../results/benchmark2_verified_direct_tensor_paired_short.json) · [Native run](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48768908727).
+
+---
+
+# Historical verified incumbent: compact transcript with blockwise reciprocal
 
 Full pinned native verification (102400 shots): **10.014023912343838x**, score 2440523789198.0166, 1518 qubits, 884999 mean Toffolis, zero value errors and 1 phase error, repetition factor 1.1967314991687559. The 10x milestone is met; new target is 15x (score <= 1629297572244.862).
 
