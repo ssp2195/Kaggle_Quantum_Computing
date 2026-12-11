@@ -175,10 +175,10 @@ def targeted(mode):
     # Deliberately generate singular first and second pivots; the latter
     # has f0*f2=f1^2. Solve the quadratic constraint in the last value.
     for k in range(batch):
-        w=int(rng.integers(2,n//2+1))
+        w=int(rng.integers(2 if k%2==0 else 3,n//2+1))
         pos=rng.choice(m,size=w,replace=False)
         xs=[int(gf.pow(g,int(j))) for j in pos]
-        while True:
+        for attempt in range(4096):
             vals=[int(x) for x in rng.integers(1,4096,size=w)]
             abc=[ar.xor_sum(ar.mul(v,ar.power(x,i+1)) for v,x in zip(vals[:-1],xs[:-1])) for i in range(3)]
             a,b,c=abc;x=xs[-1]
@@ -194,6 +194,7 @@ def targeted(mode):
             s=[ar.xor_sum(ar.mul(v,ar.power(x,i+1)) for x,v in zip(xs,vals)) for i in range(n)]
             if k%2==0 and s[0]==0 and s[1]!=0:break
             if k%2==1 and s[0] and ar.mul(s[0],s[2])==ar.power(s[1],2) and s[3]^ar.mul(s[2],ar.mul(s[1],ar.power(s[0],4094))):break
+        else:raise RuntimeError('singular test generator failed')
         S[k]=s
         phase[k]=bool(sum((v&int(E[k,j])).bit_count() for j,v in zip(pos,vals))&1)
     def bits(x):
