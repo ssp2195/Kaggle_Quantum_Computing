@@ -1,4 +1,21 @@
-# Current verified incumbent: repaired-rotation unified continued fractions
+# Current verified incumbent: CRT phase, repaired continued fractions
+
+Full pinned native verification (102400 shots): **8.172736063585882x**, score 2990364963890.665, 1419 qubits, 1240974 mean Toffolis, 0 value errors, 1 phase error, repetition factor 1.1967314991687559. Estimated combined score 4.218696122698757.
+
+Rebuild:
+```sh
+python -m src.benchmark2_crt_phase --block 1 --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+Expected SHA-256: `510421b378e5407515aeec4dc829733e195d92e7fa83a8cc041beab0fbe64314`.
+
+[Receipt](../results/benchmark2_verified_crt_phase_repaired.json) · [Native verification](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48757522874).
+
+10x remains unmet; prior results are historical. Benchmark I v11 and Benchmark III remain unchanged.
+
+---
+
+# Historical verified incumbent: repaired-rotation unified continued fractions
 
 Full pinned native verification (102400 shots): **7.766683085889217x**, score 3146705397066.53, 1574 qubits, 1066203 mean Toffolis, zero observed value and phase errors, repetition factor 1.1912604648115832. Estimated combined score 4.147638979978044.
 
