@@ -1,4 +1,21 @@
-# Current verified incumbent: CRT phase, repaired continued fractions
+# Current verified incumbent: compact transcript with blockwise reciprocal
+
+Full pinned native verification (102400 shots): **10.014023912343838x**, score 2440523789198.0166, 1518 qubits, 884999 mean Toffolis, zero value errors and 1 phase error, repetition factor 1.1967314991687559. The 10x milestone is met; new target is 15x (score <= 1629297572244.862).
+
+Rebuild with pinned Kickmix:
+```sh
+python -m src.benchmark2_compact_transcript --block 1 --slots 2 --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+Expected SHA-256: `315cb8698c98d36fa6ab6abe3cc41773356db26e8ca6196186b614ced96f710b`.
+
+[Receipt](../results/benchmark2_verified_compact_transcript_blocks.json) · [Native verification](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48757696942).
+
+Benchmark I v11 and Benchmark III remain unchanged. No Kaggle submission.
+
+---
+
+# Historical verified incumbent: CRT phase, repaired continued fractions
 
 Full pinned native verification (102400 shots): **8.172736063585882x**, score 2990364963890.665, 1419 qubits, 1240974 mean Toffolis, 0 value errors, 1 phase error, repetition factor 1.1967314991687559. Estimated combined score 4.218696122698757.
 
