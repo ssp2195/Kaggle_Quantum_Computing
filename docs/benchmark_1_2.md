@@ -1,4 +1,21 @@
-# Current verified incumbent: shared-inverse regular reversible
+# Current verified incumbent: rank-42 compact dynamic MBUC
+
+Full pinned native verification (102400 shots): **5.8208310401066425x** over DQI reference, score 4198621024262.745, 2148 qubits, 763891 mean Toffolis, zero observed value and phase errors, repetition factor 1.1912604648115832. Estimated combined score 3.7674782201484955. The corresponding regular variant is 5.694718183058773x. Both receipts are preserved.
+
+Build the incumbent with pinned Kickmix:
+```sh
+python -m src.benchmark2_rank42_compact --block 3 --slots 2 --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+Expected SHA-256: `0f8094bf890bc3511a5591b4b08982bca75dfcfc99093e28e6f727b428981d08`.
+
+[Dynamic receipt](../results/benchmark2_verified_rank42_compact_dynamic_mbuc.json) · [Regular receipt](../results/benchmark2_verified_rank42_compact_regular_reversible.json) · [Native run](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48750382199).
+
+10x milestone remains unmet; earlier results below are historical. Benchmark I v11 and Benchmark III reference remain unchanged.
+
+---
+
+# Historical verified incumbent: shared-inverse regular reversible
 
 Full pinned native verification (102400 shots): **5.3498265658443085x** over the DQI reference, score 4568272126746.206, 2032 qubits, 654302 mean Toffolis, zero value errors, 374 phase errors, repetition factor 1.6909326556507296. Estimated combined score 3.6629893297027567. The dynamic MBUC variant has zero observed value/phase errors and 5.272765554809618x improvement. Both verified receipts are preserved.
 
