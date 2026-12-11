@@ -59,8 +59,8 @@ class Decoder(Parent):
         cc,cn=(p.alloc_qubits(12) for _ in range(2))
         p.init_and(do,c,cc);p.init_and(normal,c,cn)
         def correction():
-            if len(G)>2:p.ccx(normal,a,G[2])
-            if len(G)>3:p.ccx(sing,a,G[3])
+            if len(G)>3:p.ccx(normal,a,G[2])
+            if len(G)>5:p.ccx(sing,a,G[3])
         if not reverse:correction()
         for i in (range(len(G)-2,0,-1) if reverse else range(1,len(G)-1)):
             self.product(cn if i==len(G)-2 else cc,G[i-1],G[i])
