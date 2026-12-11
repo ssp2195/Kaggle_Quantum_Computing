@@ -1,4 +1,21 @@
-# Current verified incumbent: rank-42 compact dynamic MBUC
+# Current verified incumbent: repaired-rotation unified continued fractions
+
+Full pinned native verification (102400 shots): **7.766683085889217x**, score 3146705397066.53, 1574 qubits, 1066203 mean Toffolis, zero observed value and phase errors, repetition factor 1.1912604648115832. Estimated combined score 4.147638979978044.
+
+Rebuild:
+```sh
+python -m src.benchmark2_repaired_rotation --output out/dqi.kmb
+python -m src.score_benchmark_1_2 --b2-binary out/dqi.kmb
+```
+Expected SHA-256: `3a91142fe0429512fc65fe3a39bda3e71c7a5c02ff52242d34129da6025c6267`.
+
+[Receipt](../results/benchmark2_verified_repaired_rotation_unified.json) · [Native verification](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/48754753992).
+
+10x remains unmet. Prior results below are historical. Benchmark I v11 and Benchmark III remain unchanged.
+
+---
+
+# Historical verified incumbent: rank-42 compact dynamic MBUC
 
 Full pinned native verification (102400 shots): **5.8208310401066425x** over DQI reference, score 4198621024262.745, 2148 qubits, 763891 mean Toffolis, zero observed value and phase errors, repetition factor 1.1912604648115832. Estimated combined score 3.7674782201484955. The corresponding regular variant is 5.694718183058773x. Both receipts are preserved.
 
