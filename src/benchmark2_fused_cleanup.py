@@ -130,7 +130,7 @@ class PackedTower(RestrictedTower):
         # Exact XOR erasure of the quadratic conjugate product. Avoid
         # reconstructing two full field words; trade nonlinear gates for width.
         self.conjugate_product(input,q)
-        p.free(q)
+        # The caller owns target and scaffold, including q; leave them allocated.
 
 @lru_cache(None)
 def packed_plan():
