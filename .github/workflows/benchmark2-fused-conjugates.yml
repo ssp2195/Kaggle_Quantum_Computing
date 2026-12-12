@@ -1,0 +1,83 @@
+name: benchmark2-fused-conjugates
+on:
+  push:
+    branches: [benchmark_1_2]
+    paths:
+      - 'src/benchmark2_fused_conjugates.py'
+      - '.github/workflows/benchmark2-fused-conjugates.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: short-23
+            slots: 23
+          - label: short-19
+            slots: 19
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m src.benchmark2_fused_conjugates --algebra-only
+      - name: Pinned native Kickmix
+        run: |
+          python -m pip install numpy==2.4.6 scipy==1.17.1 pybind11==2.12.0
+          git clone --depth 1 https://github.com/quantumlib/Qualtran.git /tmp/Qualtran
+          git -C /tmp/Qualtran fetch --depth 1 origin 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          git -C /tmp/Qualtran checkout 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          python -m pip install /tmp/Qualtran/kickmix
+      - name: Original reference and verifier from pinned mirror
+        run: |
+          mkdir -p mirror out runs
+          BASE=https://raw.githubusercontent.com/Inzainos/quantum-circuit-compilation/3dc0c58c5aa303ec8319433aded257aa757d14db/verifiers/dqi
+          curl -fLsS --retry 3 "$BASE/dqi_reference_circuit.py" -o mirror/dqi_reference_circuit.py
+          curl -fLsS --retry 3 "$BASE/verify_submission_dqi.py" -o mirror/verify_submission_dqi.py
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          for name, expected in [
+              ('dqi_reference_circuit.py','0ce37eebe3d3e202f9589a782b3171d3d17f3c78'),
+              ('verify_submission_dqi.py','4e8d1174ffca976f5a89d43f97643ba9614c9d6e')]:
+              b=(Path('mirror')/name).read_bytes()
+              assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==expected
+          PY
+      - name: Forced singular native regression
+        run: python -m src.benchmark2_fused_conjugates --targeted --slots ${{ matrix.slots }}
+      - name: Small native verification
+        run: |
+          python -m src.benchmark2_fused_conjugates --m 63 --n 8 --slots ${{ matrix.slots }} --output out/small.kmb
+          python -I mirror/verify_submission_dqi.py out/small.kmb --m 63 --n 8 --degree 12 --r 2016 --num-shots 4096 --batch-size 256 --max-workers 2 --salt quantum-circuit-local-v1 > runs/small.json
+          cat runs/small.json
+          python - <<'PY'
+          import json
+          r=json.load(open('runs/small.json'))
+          assert r['status']=='PASS'
+          PY
+      - name: Full native build and official-style verification
+        run: |
+          python -m src.benchmark2_fused_conjugates --slots ${{ matrix.slots }} --output out/dqi.kmb
+          python -I mirror/verify_submission_dqi.py out/dqi.kmb --m 4095 --n 70 --degree 12 --r 2016 --num-shots 102400 --batch-size 256 --max-workers 2 --log2-delta -128 --salt quantum-circuit-local-v1 > runs/dqi.json
+          cat runs/dqi.json
+          python -m src.score_benchmark_1_2 --b2-receipt runs/dqi.json --b2-binary out/dqi.kmb --output runs/combined-score.json
+          python - <<'PY'
+          import json
+          r=json.load(open('runs/combined-score.json'))
+          assert r['benchmark2']['verified_shots']==102400
+          print('ACHIEVES_15X:',r['benchmark2']['improvement']>=15)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fused-conjugates-${{ matrix.label }}
+          path: runs/
