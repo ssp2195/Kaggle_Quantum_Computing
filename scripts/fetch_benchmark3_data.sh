@@ -28,7 +28,7 @@ if [[ -z "${KAGGLE_API_TOKEN:-}" && ( -z "${KAGGLE_USERNAME:-}" || -z "${KAGGLE_
   echo 'Official files unavailable anonymously. Supply accepted-competition Kaggle credentials as repository secrets or place the official files in the indicated directory.' >&2
   exit 1
 fi
-python -m pip install kaggle
+python -m pip install kaggle==2.2.5 six==1.17.0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 kaggle competitions download -c "$slug" -p "$tmp" --force
