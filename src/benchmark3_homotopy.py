@@ -115,6 +115,7 @@ def continuous_sweeps(H,U,W,sweeps,iters,prune=0,mu=0.):
                 F=features(U[r]);G=F.T@F
                 inv=np.linalg.pinv(G,rcond=1e-10)
                 importance=np.sum(W[r]**2,axis=1)/np.maximum(np.diag(inv),1e-15)
+                importance[np.diag(np.eye(len(G))-inv@G)>1e-8]=0.
                 penalty[np.argsort(importance,kind="stable")[:len(U[r])-prune]]=1.
             a,z=continuous(E,U[r],W[r],iters,penalty,mu)
             x=features(a)@z
@@ -130,8 +131,9 @@ def remove_rows(u,w,B):
     Y=features(u)@w
     while len(u)>B:
         F=features(u)
-        inv=np.linalg.pinv(F.T@F,rcond=1e-10)
+        G=F.T@F;inv=np.linalg.pinv(G,rcond=1e-10)
         cost=np.sum(w*w,axis=1)/np.maximum(np.diag(inv),1e-15)
+        cost[np.diag(np.eye(len(G))-inv@G)>1e-8]=0.
         i=int(np.argmin(cost))
         u=np.delete(u,i,axis=0)
         w=np.linalg.lstsq(features(u),Y,rcond=1e-9)[0]
