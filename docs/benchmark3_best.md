@@ -1,4 +1,18 @@
-# Current verified B3 incumbent
+# Current verified B3 incumbent: exact10
+
+Native PASS: **1.2647323697716424x**, score 2653209223.166651, shape (65,60,32), 10-bit angles, J=10, 72689 Toffolis, 734 qubits, 254464 trajectories. Receipt: results/benchmark3_verified_exact10.json.
+
+Source run [49135439052](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49135439052), job 151148009288, source commit 4ab3f96c4292f019f2cec8c147854458314b8cf6. [Original candidate and receipt artifact](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49135439052/artifacts/16686796919), archive SHA-256 d9a447188e3b5e91ede27a93b9bf20ab20ad1b2f021f6f844225d47f0afa5a04, expires 2027-03-13. Submission SHA-256 6c1d03a197e717c81752104b0c69c10d2073028b9a94e4214559a71f9414604b.
+
+Reproduce at the source commit with the pinned dependencies in .github/workflows/benchmark3-homotopy.yml:
+```sh
+python -m src.benchmark3_homotopy --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/homotopy --profile exact10
+```
+Independently verify regenerated binaries; byte-identical reproduction is not established. The 20x target remains unmet. No changes to B1/B2 or official verifier.
+
+---
+
+# Historical verified B3 incumbent: joint11shift
 
 Full native PASS: **1.13819270674744x**, score 2948182296.7436476, shape (65,60,32), 11-bit angles, J=9, 80937 Toffolis, 733 qubits, 254464 trajectories. Source: dictionary profile joint11shift. Receipt: results/benchmark3_verified_joint11shift.json. Reproduce the original profile with pinned compiler and verifier:
 ```sh
