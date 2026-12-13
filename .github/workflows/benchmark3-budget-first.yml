@@ -1,0 +1,54 @@
+name: benchmark3-budget-first
+on:
+  push:
+    branches: [all_benchmarks]
+    paths:
+      - 'src/benchmark3_budget_first.py'
+      - 'tests/test_benchmark3_budget_first.py'
+      - '.github/workflows/benchmark3-budget-first.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [budget, compact24, compact32, compact48, bridge10, bridge9]
+    env:
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Official chemistry data
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: bash scripts/fetch_benchmark3_data.sh official
+      - name: Pinned native dependencies and regression tests
+        run: |
+          python -m pip install numpy==2.4.6 scipy==1.17.1 pybind11==2.12.0
+          python -m unittest discover -s tests -p test_benchmark3_budget_first.py -v
+          python -m unittest discover -s tests -p test_score_benchmark_1_2.py -v
+          git clone --depth 1 https://github.com/quantumlib/Qualtran.git /tmp/Qualtran
+          git -C /tmp/Qualtran fetch --depth 1 origin 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          git -C /tmp/Qualtran checkout 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          python -m pip install /tmp/Qualtran/kickmix
+          git clone --no-checkout https://github.com/Inzainos/quantum-circuit-compilation.git /tmp/b3-verifier
+          git -C /tmp/b3-verifier checkout 3dc0c58c5aa303ec8319433aded257aa757d14db -- verifiers/dfthcsos
+          cp -r /tmp/b3-verifier/verifiers/dfthcsos/. official/verifiers/dfthcsos/
+      - name: Budget-first global factor rotation and integer-lattice optimization
+        run: python -m src.benchmark3_budget_first --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/budget-first --profile ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: budget-first-${{ matrix.profile }}
+          path: |
+            runs/budget-first/*.json
+            runs/budget-first/candidate/
