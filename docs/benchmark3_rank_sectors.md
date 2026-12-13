@@ -1,0 +1,5 @@
+# Stronger structural feasibility test
+
+The shifted ERI H is realigned from (pq),(rs) to (pr),(qs). Each group becomes sum_c X_c tensor X_c; all X_c have support on the common B-dimensional span. Restricted to the symmetric and antisymmetric subspaces, the realigned matrix has ranks bounded by R B(B+1)/2 and R B(B-1)/2. The two sectors are orthogonal and the Frobenius norm is invariant under realignment; the sum of their squared singular-value tails gives an additional necessary error lower bound. This can eliminate overly aggressive dimensions before expensive nonlinear training. The audit is numerical and uses the unchanged official integral/shift files, not a sufficient condition. The conditional lambda lower bound assumes E_gap <= Lambda and must not be claimed globally. The resource sweep uses a design lambda of 49.7.
+
+The current B3 incumbent receipt now includes the independent bit-identical reproduction run and artifact name. Use python -m src.score_all_benchmarks to compute all three receipt-based improvements; the original B1/B2 scoring implementation is unchanged.

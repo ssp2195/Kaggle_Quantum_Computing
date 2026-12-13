@@ -64,5 +64,13 @@
     },
     "improvement": 1.13819270674744,
     "profile": "joint11shift"
-  }
+  },
+  "independent_reproduction": {
+    "run_id": 49116678243,
+    "job_id": 151088429478,
+    "url": "https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49116678243/job/151088429478",
+    "verified_hash": "46132ed2e19ffe1554bce5dd811c8232f520bb3e7bc5575b25a09bcb68f52db3",
+    "verified_score": 2948182296.7436476
+  },
+  "verified_candidate_artifact": "joint11-verified-rebuild"
 }
