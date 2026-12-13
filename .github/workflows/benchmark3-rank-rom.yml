@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/benchmark3_rank_rom.py'
       - 'tests/test_benchmark3_rank_rom.py'
+      - 'scripts/fetch_benchmark3_data.sh'
       - '.github/workflows/benchmark3-rank-rom.yml'
   workflow_dispatch:
 permissions:
@@ -50,16 +51,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: Fetch original competition data only
-        run: |
-          set -eu
-          mkdir -p official/verifiers/dfthcsos official/sample_submission/dfthcsos
-          BASE=https://www.kaggle.com/api/v1/competitions/data/download/google-verifiable-quantum-circuit-compilation
-          for path in verifiers/dfthcsos/FeMoCo76o113e.fcidump verifiers/dfthcsos/FeMoCo76o113e.fixed_shifts.npz sample_submission/dfthcsos/submission.npz; do
-            curl --fail --location --retry 2 --max-time 600 "$BASE/$path" -o "official/$path"
-          done
-          echo 'e5a48af746fd075026dec9e8f5df2d363802a121e8c53af9a0b984bde695e1bd  official/verifiers/dfthcsos/FeMoCo76o113e.fcidump' | sha256sum -c -
-          echo '7b7facf63fe35a9d9d3d00787ffdb700c863fa845fe4724d7f7c54778151cd87  official/verifiers/dfthcsos/FeMoCo76o113e.fixed_shifts.npz' | sha256sum -c -
-          python -m zipfile -t official/sample_submission/dfthcsos/submission.npz
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: bash scripts/fetch_benchmark3_data.sh official
       - name: Pinned native compiler and verifier
         run: |
           python -m pip install numpy==2.4.6 scipy==1.17.1 pybind11==2.12.0
