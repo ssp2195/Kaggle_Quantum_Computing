@@ -1,4 +1,17 @@
-# Current verified Benchmark III incumbent
+# Current verified Benchmark III incumbent v2
+
+Full native PASS: **1.0455189708611061x**, score **3209506170.4636607**, 90363 Toffolis, 730 qubits, 254464 trajectories. R,B,C=65,60,40, brot=12, J=8, effective normalization 48.65469047238028. Source shift40; verified run 49112708113 job 151075937009. The 32-column variant also passed (1.0389295093540714x) but is worse overall.
+
+Rebuild using original official sample and pinned CI:
+```sh
+python -m src.benchmark3_best_verified_v2 --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output out/dfthcsos
+python official/verifiers/dfthcsos/verify.py out/dfthcsos --salt quantum-circuit-local-v1
+```
+Expected SHA-256: ba9180c1744b1a4bc584b0b4915ac70a80dd4cf7310088ec3bdc1e8d632cee4d. The dedicated v2 wrapper is new; the identical underlying shift40 configuration passed full native verification. See results/benchmark3_verified_shift40.json. No official Kaggle submission. Target 20x remains unmet. B1/B2 source and original frozen receipts unchanged. Other ongoing workflows are experiments, not promoted incumbents.
+
+---
+
+# Historical verified Benchmark III incumbent v1
 
 Full native PASS: 1.0373403452021068x, score 3234810642.2697353, 90363 total Toffolis, 730 total qubits, 254464 trajectories. Original reference score 3355599588.3155365. Shape 65,60,40, brot 12, J 8. SVD compression and exact orthogonal ensemble L1 rotation. The initial rank ROM did not improve the reference. The target 20x remains unmet.
 
