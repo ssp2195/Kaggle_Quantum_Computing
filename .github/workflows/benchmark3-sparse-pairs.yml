@@ -1,0 +1,53 @@
+name: benchmark3-sparse-pairs
+on:
+  push:
+    branches: [all_benchmarks]
+    paths:
+      - 'src/benchmark3_sparse_pairs.py'
+      - 'tests/test_benchmark3_sparse_pairs.py'
+      - '.github/workflows/benchmark3-sparse-pairs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [smoke, global, group4, group8, group16]
+    env:
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Official chemistry data
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: bash scripts/fetch_benchmark3_data.sh official
+      - name: Pinned native dependencies and regression tests
+        run: |
+          python -m pip install numpy==2.4.6 scipy==1.17.1 pybind11==2.12.0
+          python -m unittest discover -s tests -p test_benchmark3_sparse_pairs.py -v
+          python -m unittest discover -s tests -p test_score_benchmark_1_2.py -v
+          git clone --depth 1 https://github.com/quantumlib/Qualtran.git /tmp/Qualtran
+          git -C /tmp/Qualtran fetch --depth 1 origin 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          git -C /tmp/Qualtran checkout 9a0c11a4ee7697c082fbf8f2e1e8bf4a71fcb453
+          python -m pip install /tmp/Qualtran/kickmix
+          git clone --no-checkout https://github.com/Inzainos/quantum-circuit-compilation.git /tmp/b3-verifier
+          git -C /tmp/b3-verifier checkout 3dc0c58c5aa303ec8319433aded257aa757d14db -- verifiers/dfthcsos
+          cp -r /tmp/b3-verifier/verifiers/dfthcsos/. official/verifiers/dfthcsos/
+      - name: Sparse canonical-pair factorization and structured ANGLE compilation
+        run: python -m src.benchmark3_sparse_pairs --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/sparse-pairs --profile ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-pairs-${{ matrix.profile }}
+          path: |
+            runs/sparse-pairs/*.json

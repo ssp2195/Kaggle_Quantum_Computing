@@ -1,4 +1,16 @@
-# Current verified Benchmark III incumbent v2
+# Current verified B3 incumbent
+
+Full native PASS: **1.13819270674744x**, score 2948182296.7436476, shape (65,60,32), 11-bit angles, J=9, 80937 Toffolis, 733 qubits, 254464 trajectories. Source: dictionary profile joint11shift. Receipt: results/benchmark3_verified_joint11shift.json. Reproduce the original profile with pinned compiler and verifier:
+```sh
+python -m src.benchmark3_dictionary --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/joint11shift --profile joint11shift
+```
+The original verified submission SHA-256 is 46132ed2e19ffe1554bce5dd811c8232f520bb3e7bc5575b25a09bcb68f52db3. Floating-point refits may differ at the byte level across runners. Independently verify any regenerated candidate; do not reuse the old hash/receipt for a changed binary. The new reproduction workflow uploads its freshly verified output and receipt. The 20x target remains unmet.
+
+Historical shift40's independent rebuild failed its hash check; no byte-identical reproduction claimed.
+
+---
+
+# Historical B3 incumbent v2
 
 Full native PASS: **1.0455189708611061x**, score **3209506170.4636607**, 90363 Toffolis, 730 qubits, 254464 trajectories. R,B,C=65,60,40, brot=12, J=8, effective normalization 48.65469047238028. Source shift40; verified run 49112708113 job 151075937009. The 32-column variant also passed (1.0389295093540714x) but is worse overall.
 
