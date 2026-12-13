@@ -1,0 +1,5 @@
+# Orbital dictionary and low-precision shift experiments
+
+The compact spectral restart with R,B,C=24,24,16 had best two-body residual 2.6726554932927455 Ha, far above 0.02 Ha, despite the unconstrained rank-384 spectral residual of 0.004984116764773614 Ha. Shared rank-one tensor structure is the bottleneck, not spectral rank alone.
+
+This new architecture uses the original official optimized orbital vectors as a dictionary. Pivoted multi-output orthogonal matching pursuit uses a Cholesky-updated residual Gram to select the most useful rank-one features. Global THC (R=1) and grouped dictionary variants are tested. Separately, joint orbital optimization at 11 bits restored two-body accuracy to 17.52001618773283 mHa but increased the physical SOS gap; new joint11shift and joint10shift profiles combine quantized joint fitting with physical offset optimization. Every numerical candidate is assessed by the pinned verifier before native compilation, and only candidates estimated better than the current native incumbent are verified. The current target remains 20x; no new score is claimed from this code alone.
