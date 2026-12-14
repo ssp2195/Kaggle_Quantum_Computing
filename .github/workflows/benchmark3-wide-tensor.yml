@@ -13,7 +13,7 @@ permissions:
 jobs:
   screen:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -52,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/${{ github.repository }}/actions/artifacts/16789668668/zip > /tmp/checkpoint.zip
-          echo 'e7ae98303da3368e22bea07876f3575182e4e889c48fb0cfc3bcd8433d49e68b  /tmp/checkpoint.zip' | sha256sum -c
+          gh api repos/${{ github.repository }}/actions/artifacts/16799314413/zip > /tmp/checkpoint.zip
+          echo '0490807b92a8785342021fb32a865b527d489b88bdf6b6293dd85aa3f40abeed  /tmp/checkpoint.zip' | sha256sum -c
           unzip -q /tmp/checkpoint.zip -d /tmp/b3-resume
           test "$(find /tmp/b3-resume -name checkpoint.npz | wc -l)" = 1
           echo "CHECKPOINT=$(find /tmp/b3-resume -name checkpoint.npz)" >> "$GITHUB_ENV"
