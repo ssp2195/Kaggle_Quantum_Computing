@@ -134,16 +134,16 @@ def train(H,source,w0,out,resume=None):
         err=gram_error(H,u,w)
         hist=[dict(stage='resume',C=w.shape[-1],residual=err)]
         results=[]
-        for steps in (1000,2000,4000,4000):
+        for steps in (2000,4000,4000,4000):
             old=err
             u,w,err,nit=gram_polish(H,Y,u,w,steps)
             hist.append(dict(stage='resume_gram',C=w.shape[-1],residual=err,iterations=nit))
             emit(out/'training.json',hist)
             np.savez_compressed(out/'checkpoint.npz',U=u,W=w)
             print(hist[-1],flush=True)
-            if err<.014 or old-err<.0001:break
+            if err<.012 or old-err<.0001:break
         results.append((err,u.copy(),w.copy()))
-        if err<.016:
+        if err<.012:
             for C in (48,44):
                 if C>=w.shape[-1]:continue
                 a,ww,ee,nit=gram_polish(H,Y,u,shrink(w,C),3000)
@@ -221,14 +221,16 @@ def main():
         if err>.025:continue
         ed=tree_cluster(u,np.linalg.norm(w,axis=2))
         s=physical_shifts([features(v)@q for v,q in zip(u,w)],inp,source)
-        for p in (12,10,9,8,7):
+        for p in (12,11,10,9,8):
             uu=decode(encode(u.reshape(-1,n),ed,p),ed,p).reshape(u.shape)
-            uu,ww,ss,ee=fit_joint(H,uu,w.copy(),s.copy(),ed,p,3,28)
-            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,6)
+            uu,ww,ss,ee=fit_joint(H,uu,w.copy(),s.copy(),ed,p,8,28)
+            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,24)
             row=dict(stage="quantized",shape=list(ww.shape),brot=p,residual=ee)
             rows.append(row);emit(a.output/"screen.json",rows)
+            np.savez_compressed(a.output/f'checkpoint_quant_C{ww.shape[-1]}_p{p}.npz',U=uu,W=ww,S=ss,tree_edges=ed)
+            u,w,s=uu,ww,ss
             if ee>.02:
-                if p<=10 or ee>.03:break
+                if ee>.05:break
                 continue
             for row,cand in physical_candidates(inp,params,uu,ww,ss,ed,p,[0.,.001,.01]):
                 rows.append(row);emit(a.output/"screen.json",rows)
