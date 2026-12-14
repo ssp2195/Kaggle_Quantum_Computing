@@ -1,4 +1,18 @@
-# Current verified B3 incumbent: exact10
+# Current verified B3 incumbent: exact10-rotate5
+
+Native PASS: **1.2788626458896044x**, score 2623893659.808407, shape (65,60,32), 10-bit angles, J=10, 72689 Toffolis, 734 qubits, lambda_eff 49.17920183884453, 254464 trajectories. Receipt: results/benchmark3_verified_exact10_rotate5.json. Only the joint W/H2_I orthogonal ensemble rotation changed; the reference loader remains best. Cross-block quotient was tested but not selected.
+
+Source [run 49334679694](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49334679694), job 151813084554, source commit a96d404d54692e7b95ff6e8b3f2c95cddc6a06e1. [Native artifact](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49334679694/artifacts/16779872815), archive SHA-256 0232df49c5e72aaaa0bf9dbea95fec0943d2d7ad94d73d63b65666e10db46849, expires 2027-03-14. Submission SHA-256 bc6e7a1256da69bcc1c5149436bd525f6d1b654967654b3aaf5abe93a732669a.
+
+Reproduce with the source commit's .github/workflows/benchmark3-exact-quotient.yml and original exact10 artifact 16686796919 (hash verified by the generator):
+```sh
+python -m src.benchmark3_exact_quotient --verifiers official/verifiers --incumbent /path/to/original/exact10/candidate --output runs/exact-quotient
+```
+Verify regenerated binaries independently. Byte-identical independent reproduction is not established. Immediate target 10x, not yet met. No B1/B2, official verifier, data or shifts modified.
+
+---
+
+# Historical verified B3 incumbent: exact10
 
 Native PASS: **1.2647323697716424x**, score 2653209223.166651, shape (65,60,32), 10-bit angles, J=10, 72689 Toffolis, 734 qubits, 254464 trajectories. Receipt: results/benchmark3_verified_exact10.json.
 
