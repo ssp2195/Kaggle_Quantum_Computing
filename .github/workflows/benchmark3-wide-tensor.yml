@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [compiler, wide]
+        profile: [wide]
     env:
       OPENBLAS_NUM_THREADS: '4'
       OMP_NUM_THREADS: '4'
@@ -48,28 +48,22 @@ jobs:
         run: |
           python -m py_compile src/benchmark3_wide_global.py src/benchmark3_tensor_xor.py
           python -m src.benchmark3_tensor_xor --verifiers official/verifiers --output runs/wide-tensor
-      - name: Download own verified incumbent for compiler-only screening
-        if: matrix.profile == 'compiler'
+      - name: Recover own C52 checkpoint
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/rotate5
-          gh api repos/${{ github.repository }}/actions/artifacts/16779872815/zip > /tmp/rotate5.zip
-          echo '0232df49c5e72aaaa0bf9dbea95fec0943d2d7ad94d73d63b65666e10db46849  /tmp/rotate5.zip' | sha256sum -c
-          unzip -q /tmp/rotate5.zip -d /tmp/rotate5
-          test "$(find /tmp/rotate5 -name submission.npz | wc -l)" = 1
-          echo "INCUMBENT_DIR=$(dirname "$(find /tmp/rotate5 -name submission.npz)")" >> "$GITHUB_ENV"
-      - name: Exact arbitrary-input XOR compiler screen (not chemistry score)
-        if: matrix.profile == 'compiler'
-        run: python -m src.benchmark3_tensor_xor --verifiers official/verifiers --incumbent "$INCUMBENT_DIR" --output runs/wide-tensor
-      - name: Wide global Gram restart, copy rank and discrete angle continuation
-        if: matrix.profile == 'wide'
-        run: python -m src.benchmark3_wide_global --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/wide-tensor
+          gh api repos/${{ github.repository }}/actions/artifacts/16789668668/zip > /tmp/checkpoint.zip
+          echo 'e7ae98303da3368e22bea07876f3575182e4e889c48fb0cfc3bcd8433d49e68b  /tmp/checkpoint.zip' | sha256sum -c
+          unzip -q /tmp/checkpoint.zip -d /tmp/b3-resume
+          test "$(find /tmp/b3-resume -name checkpoint.npz | wc -l)" = 1
+          echo "CHECKPOINT=$(find /tmp/b3-resume -name checkpoint.npz)" >> "$GITHUB_ENV"
+      - name: Continue C52 Gram optimization from checkpoint
+        run: python -m src.benchmark3_wide_global --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/wide-tensor --resume "$CHECKPOINT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: wide-tensor-${{ matrix.profile }}
           path: |
             runs/wide-tensor/*.json
-            runs/wide-tensor/checkpoint.npz
+            runs/wide-tensor/checkpoint*.npz
             runs/wide-tensor/candidate/
