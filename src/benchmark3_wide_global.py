@@ -121,13 +121,40 @@ def shrink(w,C):
         out.append(a[:,:C]*s[:C])
     return np.array(out)
 
-def train(H,source,w0,out):
+def train(H,source,w0,out,resume=None):
     n=source.shape[-1]
     e,v=eigh(H,subset_by_index=(len(H)-R*C0,len(H)-1),check_finite=False)
     Y=v[:,::-1]*np.sqrt(np.maximum(e[::-1],0))
     tail=float(np.linalg.norm(H-Y@Y.T))
     print("Spectral tail",tail,flush=True)
     if tail>.02:raise ValueError("spectral rank excludes design")
+    if resume is not None:
+        with np.load(resume,allow_pickle=False) as z:
+            u,w=z['U'],z['W']
+        err=gram_error(H,u,w)
+        hist=[dict(stage='resume',C=w.shape[-1],residual=err)]
+        results=[]
+        for steps in (1000,2000,4000,4000):
+            old=err
+            u,w,err,nit=gram_polish(H,Y,u,w,steps)
+            hist.append(dict(stage='resume_gram',C=w.shape[-1],residual=err,iterations=nit))
+            emit(out/'training.json',hist)
+            np.savez_compressed(out/'checkpoint.npz',U=u,W=w)
+            print(hist[-1],flush=True)
+            if err<.014 or old-err<.0001:break
+        results.append((err,u.copy(),w.copy()))
+        if err<.016:
+            for C in (48,44):
+                if C>=w.shape[-1]:continue
+                a,ww,ee,nit=gram_polish(H,Y,u,shrink(w,C),3000)
+                hist.append(dict(stage='resume_rank',C=C,residual=ee,iterations=nit))
+                emit(out/'training.json',hist)
+                np.savez_compressed(out/f'checkpoint_C{C}.npz',U=a,W=ww)
+                print(hist[-1],flush=True)
+                results.append((ee,a.copy(),ww.copy()))
+                if ee>.016:break
+                u,w,err=a,ww,ee
+        return results
     D=source.reshape(-1,n).copy()
     F=features(D);G=(D@D.T)**2
     init=[]
@@ -177,6 +204,7 @@ def main():
     p.add_argument("--verifiers",type=Path,required=True)
     p.add_argument("--input",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--resume",type=Path)
     a=p.parse_args();sys.path.insert(0,str(a.verifiers))
     from dfthcsos.verify import load_inputs,verify
     from dfthcsos.example_submission.angle_k_reference_circuit import build_angle_k_family
@@ -187,7 +215,7 @@ def main():
     inp=load_inputs(params);n=inp.num_orbitals
     source=decode(words[n:],ed,12).reshape(*inp.w.shape[:2],n)
     H=pair_target(inp)
-    results=train(H,source,inp.w,a.output)
+    results=train(H,source,inp.w,a.output,a.resume)
     rows=[];candidates=[]
     for err,u,w in sorted(results,key=lambda x:x[2].shape[-1]):
         if err>.025:continue
