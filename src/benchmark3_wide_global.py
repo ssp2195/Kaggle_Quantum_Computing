@@ -26,7 +26,7 @@ from src.benchmark3_homotopy import lattice_sweep
 from src.benchmark3_rank_rom import sweep, family
 
 R,B,C0=8,143,60
-INCUMBENT=2623893659.808407
+INCUMBENT=1543332617.4226842
 TARGET=REF3/10
 
 def source_orientation(Y,source,w):
@@ -205,6 +205,7 @@ def main():
     p.add_argument("--input",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--resume",type=Path)
+    p.add_argument("--resume-quant",type=Path)
     a=p.parse_args();sys.path.insert(0,str(a.verifiers))
     from dfthcsos.verify import load_inputs,verify
     from dfthcsos.example_submission.angle_k_reference_circuit import build_angle_k_family
@@ -215,16 +216,25 @@ def main():
     inp=load_inputs(params);n=inp.num_orbitals
     source=decode(words[n:],ed,12).reshape(*inp.w.shape[:2],n)
     H=pair_target(inp)
-    results=train(H,source,inp.w,a.output,a.resume)
+    if a.resume_quant:
+        with np.load(a.resume_quant,allow_pickle=False) as z:
+            u,w,s,ed=(z[k] for k in ("U","W","S","tree_edges"))
+        results=[(gram_error(H,u,w),u,w)]
+        saved_tree,saved_shifts=ed,s
+    else:
+        results=train(H,source,inp.w,a.output,a.resume)
     rows=[];candidates=[]
     for err,u,w in sorted(results,key=lambda x:x[2].shape[-1]):
         if err>.025:continue
-        ed=tree_cluster(u,np.linalg.norm(w,axis=2))
-        s=physical_shifts([features(v)@q for v,q in zip(u,w)],inp,source)
-        for p in (12,11,10,9,8):
+        if a.resume_quant:
+            ed,s=saved_tree,saved_shifts
+        else:
+            ed=tree_cluster(u,np.linalg.norm(w,axis=2))
+            s=physical_shifts([features(v)@q for v,q in zip(u,w)],inp,source)
+        for p in ((11,10,9,8) if a.resume_quant else (12,11,10,9,8)):
             uu=decode(encode(u.reshape(-1,n),ed,p),ed,p).reshape(u.shape)
-            uu,ww,ss,ee=fit_joint(H,uu,w.copy(),s.copy(),ed,p,8,28)
-            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,24)
+            uu,ww,ss,ee=fit_joint(H,uu,w.copy(),s.copy(),ed,p,16 if a.resume_quant else 8,28)
+            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,72 if a.resume_quant else 24)
             row=dict(stage="quantized",shape=list(ww.shape),brot=p,residual=ee)
             rows.append(row);emit(a.output/"screen.json",rows)
             np.savez_compressed(a.output/f'checkpoint_quant_C{ww.shape[-1]}_p{p}.npz',U=uu,W=ww,S=ss,tree_edges=ed)
