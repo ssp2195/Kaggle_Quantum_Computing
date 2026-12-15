@@ -52,13 +52,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/${{ github.repository }}/actions/artifacts/16799314413/zip > /tmp/checkpoint.zip
-          echo '0490807b92a8785342021fb32a865b527d489b88bdf6b6293dd85aa3f40abeed  /tmp/checkpoint.zip' | sha256sum -c
+          gh api repos/${{ github.repository }}/actions/artifacts/16831705096/zip > /tmp/checkpoint.zip
+          echo 'cc36e4124c866ea83443fceb3410536fe6c3ac09641c756d0296245f08c5d5ca  /tmp/checkpoint.zip' | sha256sum -c
           unzip -q /tmp/checkpoint.zip -d /tmp/b3-resume
-          test "$(find /tmp/b3-resume -name checkpoint.npz | wc -l)" = 1
-          echo "CHECKPOINT=$(find /tmp/b3-resume -name checkpoint.npz)" >> "$GITHUB_ENV"
-      - name: Continue C52 Gram optimization from checkpoint
-        run: python -m src.benchmark3_wide_global --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/wide-tensor --resume "$CHECKPOINT"
+          test "$(find /tmp/b3-resume -name checkpoint_quant_C52_p11.npz | wc -l)" = 1
+          echo "CHECKPOINT=$(find /tmp/b3-resume -name checkpoint_quant_C52_p11.npz)" >> "$GITHUB_ENV"
+      - name: Continue C52 discrete optimization from 11-bit checkpoint
+        run: python -m src.benchmark3_wide_global --verifiers official/verifiers --input official/sample_submission/dfthcsos/submission.npz --output runs/wide-tensor --resume-quant "$CHECKPOINT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
