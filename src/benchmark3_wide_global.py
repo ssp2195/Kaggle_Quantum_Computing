@@ -199,6 +199,42 @@ def train(H,source,w0,out,resume=None):
         u,w,err=a,ww,ee
     return results
 
+def quant_global(H,u,w,s,ed,p,steps=160):
+    """Global straight-through Gram descent; accept only exact rounded loss decreases."""
+    shape=u.shape;n=shape[-1];C=w.shape[-1]
+    def quant(v):
+        return decode(encode(unit(v).reshape(-1,n),ed,p),ed,p).reshape(shape)
+    u=quant(u);latent=u.copy()
+    cross=[features(a)@b@c for a,b,c in zip(u,w,s)]
+    best=gram_error(H,u,w);rate=2.0**(-p);stale=0
+    for it in range(steps):
+        F=[features(a) for a in u]
+        X=np.concatenate([f@v for f,v in zip(F,w)],axis=1)
+        D=4*((X@X.T-H)@X)
+        gu=[];gw=[]
+        for i,f in enumerate(F):
+            d=D[:,i*C:(i+1)*C]
+            gw.append(f.T@d)
+            A=unpack(d@w[i].T,n)
+            q=2*np.einsum("bij,bj->bi",A,u[i])
+            gu.append(q-u[i]*np.sum(q*u[i],axis=1,keepdims=True))
+        gu=np.array(gu);gw=np.array(gw)
+        latent=unit(latent-rate*gu/max(np.sqrt(np.mean(gu*gu)),1e-20))
+        v=quant(latent);accepted=False
+        for scale in (1.,.25,.0625,0.):
+            z=w-scale*rate*gw/max(np.sqrt(np.mean(gw*gw)),1e-20)
+            err=gram_error(H,v,z)
+            if err<best-1e-10:
+                u,w,best=v,z,err;accepted=True;break
+        stale=0 if accepted else stale+1
+        if stale>=12:
+            latent=u.copy();rate*=.5;stale=0
+        if it%10==0:print("global quant",p,it,best,rate,flush=True)
+        if best<.0195 or rate<2.0**(-p-5):break
+    for i in range(len(u)):
+        s[i]=np.linalg.lstsq(features(u[i])@w[i],cross[i],rcond=1e-8)[0]
+    return u,w,s,best
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--verifiers",type=Path,required=True)
@@ -233,8 +269,8 @@ def main():
             s=physical_shifts([features(v)@q for v,q in zip(u,w)],inp,source)
         for p in ((11,10,9,8) if a.resume_quant else (12,11,10,9,8)):
             uu=decode(encode(u.reshape(-1,n),ed,p),ed,p).reshape(u.shape)
-            uu,ww,ss,ee=fit_joint(H,uu,w.copy(),s.copy(),ed,p,16 if a.resume_quant else 8,28)
-            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,72 if a.resume_quant else 24)
+            uu,ww,ss,ee=quant_global(H,uu,w.copy(),s.copy(),ed,p)
+            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,8)
             row=dict(stage="quantized",shape=list(ww.shape),brot=p,residual=ee)
             rows.append(row);emit(a.output/"screen.json",rows)
             np.savez_compressed(a.output/f'checkpoint_quant_C{ww.shape[-1]}_p{p}.npz',U=uu,W=ww,S=ss,tree_edges=ed)
