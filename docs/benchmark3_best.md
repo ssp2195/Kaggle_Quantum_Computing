@@ -1,4 +1,10 @@
-# Current verified B3 incumbent: exact10-rotate5
+# Current verified B3 incumbent: wide52 p12
+
+Native PASS 2.1742556014394876x, score 1543332617.4226842; (8,143,52), 12-bit, 31490 Toffolis, 787 qubits. Receipt: results/benchmark3_verified_wide52_p12.json. [Source workflow](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49422515257), [artifact](https://github.com/ssp2195/Kaggle_Quantum_Computing/actions/runs/49422515257/artifacts/16830818231), source commit 434ad3f2976909f1deaf8973a1fb046a90293976. Archive SHA256 53d80e0b3d077c47eb93a3f07b8e74c3b2a7a455e9d1cb29171ca3b716b11807. Reproduce using source commit workflow and its own checkpoint input; byte-identical regeneration not established. Target 10x unmet.
+
+---
+
+# Historical verified B3 incumbent: exact10-rotate5
 
 Native PASS: **1.2788626458896044x**, score 2623893659.808407, shape (65,60,32), 10-bit angles, J=10, 72689 Toffolis, 734 qubits, lambda_eff 49.17920183884453, 254464 trajectories. Receipt: results/benchmark3_verified_exact10_rotate5.json. Only the joint W/H2_I orthogonal ensemble rotation changed; the reference loader remains best. Cross-block quotient was tested but not selected.
 
