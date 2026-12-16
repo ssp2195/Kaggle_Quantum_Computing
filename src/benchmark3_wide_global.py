@@ -235,6 +235,25 @@ def quant_global(H,u,w,s,ed,p,steps=160):
         s[i]=np.linalg.lstsq(features(u[i])@w[i],cross[i],rcond=1e-8)[0]
     return u,w,s,best
 
+def weight_polish(H,u,w,s,steps=160):
+    """Optimize continuous weights independently of rounded orbital proposals."""
+    F=[features(a) for a in u]
+    C=w.shape[-1];shape=w.shape
+    cross=[f@b@c for f,b,c in zip(F,w,s)]
+    def objective(z):
+        W=z.reshape(shape)
+        X=np.concatenate([f@b for f,b in zip(F,W)],axis=1)
+        E=X@X.T-H
+        D=4*(E@X)
+        return float(np.sum(E*E)),np.array([f.T@D[:,i*C:(i+1)*C] for i,f in enumerate(F)]).ravel()
+    sol=minimize(objective,w.ravel(),jac=True,method="L-BFGS-B",
+        options={"maxiter":steps,"ftol":1e-13,"gtol":1e-9,"maxcor":15})
+    v=sol.x.reshape(shape)
+    old=gram_error(H,u,w);new=gram_error(H,u,v)
+    if not np.isfinite(new) or new>=old:return w,s,old
+    ss=np.array([np.linalg.lstsq(f@b,c,rcond=1e-8)[0] for f,b,c in zip(F,v,cross)])
+    return v,ss,new
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--verifiers",type=Path,required=True)
@@ -242,6 +261,7 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--resume",type=Path)
     p.add_argument("--resume-quant",type=Path)
+    p.add_argument("--fixed-precision",type=int,choices=(10,11))
     a=p.parse_args();sys.path.insert(0,str(a.verifiers))
     from dfthcsos.verify import load_inputs,verify
     from dfthcsos.example_submission.angle_k_reference_circuit import build_angle_k_family
@@ -261,16 +281,25 @@ def main():
         results=train(H,source,inp.w,a.output,a.resume)
     rows=[];candidates=[]
     for err,u,w in sorted(results,key=lambda x:x[2].shape[-1]):
-        if err>.025:continue
+        if err>.025 and not a.fixed_precision:continue
         if a.resume_quant:
             ed,s=saved_tree,saved_shifts
         else:
             ed=tree_cluster(u,np.linalg.norm(w,axis=2))
             s=physical_shifts([features(v)@q for v,q in zip(u,w)],inp,source)
-        for p in ((11,10,9,8) if a.resume_quant else (12,11,10,9,8)):
+        for p in ((a.fixed_precision,) if a.fixed_precision else ((11,10,9,8) if a.resume_quant else (12,11,10,9,8))):
             uu=decode(encode(u.reshape(-1,n),ed,p),ed,p).reshape(u.shape)
-            uu,ww,ss,ee=quant_global(H,uu,w.copy(),s.copy(),ed,p)
-            uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,8)
+            ww,ss=w.copy(),s.copy()
+            ee=gram_error(H,uu,ww)
+            for cycle in range(4 if a.fixed_precision else 1):
+                old=ee
+                if a.fixed_precision:
+                    ww,ss,ee=weight_polish(H,uu,ww,ss)
+                uu,ww,ss,ee=quant_global(H,uu,ww,ss,ed,p)
+                uu,ww,ss,ee=lattice_sweep(H,uu,ww,ss,ed,p,8)
+                print("fixed cycle",p,cycle,old,ee,flush=True)
+                np.savez_compressed(a.output/f'checkpoint_quant_C{ww.shape[-1]}_p{p}.npz',U=uu,W=ww,S=ss,tree_edges=ed)
+                if old-ee<1e-5 or ee<.0195:break
             row=dict(stage="quantized",shape=list(ww.shape),brot=p,residual=ee)
             rows.append(row);emit(a.output/"screen.json",rows)
             np.savez_compressed(a.output/f'checkpoint_quant_C{ww.shape[-1]}_p{p}.npz',U=uu,W=ww,S=ss,tree_edges=ed)
